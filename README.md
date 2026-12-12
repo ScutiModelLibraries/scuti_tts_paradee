@@ -9,7 +9,7 @@ run on the CPU from local v1.2 weights: one 8.5 MB ONNX file speaks four voices
 ## Install
 
 ```bash
-uv add "scuti-tts-paradee @ git+https://github.com/ModelLibraries/scuti_tts_paradee.git"
+uv add "scuti-tts-paradee @ git+https://github.com/ScutiModelLibraries/scuti_tts_paradee.git"
 ```
 
 ## Example
