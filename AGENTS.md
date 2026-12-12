@@ -1,21 +1,20 @@
-# TTS_Paradee_Model
+# scuti_tts_paradee
 
-Paradee text to speech served over HTTP, behind the shared model-service admin page, tokens and settings. Port 29321, env prefix `SERVICE_`, token prefix `ttsparadee_`.
+Paradee text-to-speech library: CPU speech from local v1.2 weights. `import scuti_tts_paradee`.
 
-## Agent instructions
-This file is the one instruction file for every coding agent; `CLAUDE.md` only imports it (`@AGENTS.md`). Edit this file, never `CLAUDE.md`.
+## Layout
+- `pyproject.toml`: hatchling, `requires-python = ">=3.12"`, version `0.1.0`, src layout.
+- `src/scuti_tts_paradee/`: the package. `__init__.py` exports the public names (`__all__`).
+- `README.md`: what it does, how to install with `uv add`, and one runnable `asyncio` example.
+- `AGENTS.md` and `CLAUDE.md`: exactly `@AGENTS.md`.
+- `CHANGELOG.md`: one `0.1.0` entry saying the service became a library; the service is at git tag `service-final`.
 
-## Commands (from this folder, venv `.venv`, managed by uv)
-- Install: `uv sync` (`winget install astral-sh.uv` if uv is missing)
-- Test: `uv run pytest -q`. `tests/test_admin_ui.py` needs Playwright and its browser and is skipped without it. On Windows, if uv fails with "cannot move the file to a different disk drive", set `UV_CACHE_DIR` to a folder on the same drive and `UV_LINK_MODE=copy`.
-- Run: `run.bat run`, or `uv run python src/app.py` (add `--dotenv` to load `.env.local` and `.env`), or `docker compose --env-file .env.compose up -d --build`
-
-## Rules
-- Load downloaded weights only. Startup, warm-up and inference must never download; missing weights keep health/admin available and inference returns 503 with an admin Updates Download hint. Only the Updates Download callback accesses the network for weights.
-- Follow the `model-service-parity` skill and `AI/ModelServices/_docs/SHARED-FEATURES.md` (what must match in every model service) and `AI/ModelServices/_docs/SERVICE-SPECIFIC.md` (what differs on purpose). A change to a shared feature goes to every service; a new difference goes into `SERVICE-SPECIFIC.md` in the same change.
-- `web/index.html`, `src/tokens.py`, `src/settings.py`, `src/updates.py` and `.dockerignore` are copies shared with the other model services. Change one, copy it to the others, run `python tools/check_sync.py` in each repo.
-- `POST /v1/speak` returns WAV; a token's "projects" list limits voices. `src/audio.py` is the same file in TTS_Piper_Model, TTS_Paradee_Model and TTS_Audio8_Model; keep it identical.
-- The `version` setting picks the model: `1.2` has four voices, `1.1` and `1.0` only `af_heart`. Changing the thread count reloads the ONNX session.
-- Behaviour changes update `README.md`, `deployment.md`, `docs/guide-web-ui.md`, `.env.example` and `CHANGELOG.md` in the same commit.
-- Never read or print `.env`, `.env.local`, `.env.compose`, `tokens.json` or `settings.json`.
-- Commit with the noreply author email `214214011+scutiii2@users.noreply.github.com` (another address is rejected on push). Push `main`, then run `python tools/publish_live.py`. Build Docker only when the Dockerfile or the dependencies changed.
+## Rules (from AI/ModelLibraries/_RULES.md)
+- A library loads and runs one model. No web server, admin page, tokens, settings files or Docker.
+- Public calls that load, infer or download are `async`. Blocking work runs with `asyncio.to_thread`.
+- An instance holding a model guards inference with one `asyncio.Lock`.
+- Import heavy model packages inside functions, so importing the package stays fast.
+- Errors: `ValueError` bad input, `FileNotFoundError` missing weights or model, `RuntimeError` engine failure.
+- No shared base package and no imports from LocalRouter.
+- The folder name is the import name (`src/scuti_tts_paradee/`); the project name is `scuti-tts-paradee`.
+- Git tags and the remote keep the old service's name; do not change them.
